@@ -61,17 +61,17 @@ async def get_checkpoints():
 
 @app.post("/api/session-stats")
 async def post_session_stats(body: dict = Body(default=None)):
-    b = body or {}
-    c = b.get("choices_made") or []
-    m = b.get("money") or 0
-    r = b.get("reputation") or 0
-    s = b.get("stress") or 0
-    return session_stats(c, m, r, s)
+    request_body = body or {}
+    choices_made = request_body.get("choices_made") or []
+    money = request_body.get("money") or 0
+    reputation = request_body.get("reputation") or 0
+    stress = request_body.get("stress") or 0
+    return session_stats(choices_made, money, reputation, stress)
 
 @app.get("/api/session-stats")
 async def api_get_session_stats():
-    x = get_last_stats()
-    return x if x else {}
+    last_stats = get_last_stats()
+    return last_stats if last_stats else {}
 
 def build_game_tools(game_state, scene_queue, text_q):
     decl = types.FunctionDeclaration(
