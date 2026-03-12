@@ -1,7 +1,7 @@
 """SF Survival — Main server."""
 import asyncio, base64, json, logging, os, pathlib, re
 from dotenv import load_dotenv
-from fastapi import FastAPI, WebSocket, WebSocketDisconnect
+from fastapi import FastAPI, WebSocket, WebSocketDisconnect, Body
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
@@ -10,6 +10,7 @@ from gemini_live import GeminiLive, create_genai_client, MAX_QUEUE_SIZE
 from game_state import GameState, CHECKPOINTS, MIN_INTERACTIONS_PER_CHECKPOINT, NPC_REGISTRY
 from scene_generator import generate_scene_image
 from elevenlabs_tts import load_voice_map, get_voice_id, stream_speech
+from session_stats import session_stats, get_last_stats
 
 load_dotenv()
 logging.basicConfig(level=logging.INFO)
@@ -57,6 +58,20 @@ async def root():
 @app.get("/api/checkpoints")
 async def get_checkpoints():
     return CHECKPOINTS
+
+@app.post("/api/session-stats")
+async def post_session_stats(body: dict = Body(default=None)):
+    b = body or {}
+    c = b.get("choices_made") or []
+    m = b.get("money") or 0
+    r = b.get("reputation") or 0
+    s = b.get("stress") or 0
+    return session_stats(c, m, r, s)
+
+@app.get("/api/session-stats")
+async def api_get_session_stats():
+    x = get_last_stats()
+    return x if x else {}
 
 def build_game_tools(game_state, scene_queue, text_q):
     decl = types.FunctionDeclaration(
